@@ -1,0 +1,2 @@
+# Unica dipendenza esterna usata solo per immagini personalizzate nella GUI
+Pillow>=10.0.0
