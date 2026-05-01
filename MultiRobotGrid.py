@@ -459,14 +459,42 @@ class MultiRobotGrid:
 
         return total
 
-    def hmax(self, node):
-        a = self.h1(node) #Calcolo il valore della prima euristica
-        b = self.h2(node) #Calcolo il valore della seconda euristica
-        
-        #Torno quella maggiore
-        if a > b:
-            return a
-        return b
+    #EURISTICA 3 di A* (NON GEOMETRICA)
+    #Costo minimo delle azioni atomiche obbligatorie ancora da eseguire.
+    #Non guarda distanze, solo lo stato logico: chi ha cosa, chi è al goal.
+    def h3(self, node):
+        data = self.decode_state(node.state)
+        total = 0
+
+        #Per ogni oggetto, conto le azioni atomiche minime ancora obbligatorie
+        for name in self.object_names:
+            info = data["objects"][name]
+            if info["holder"] is not None:
+                #Trasportato: serve almeno una put
+                total = total + self.costs["put"]
+            elif info["pos"] != self.goal_positions[name]:
+                #A terra fuori posto: servono get + put
+                total = total + self.costs["get"] + self.costs["put"]
+
+        #Per ogni robot non al goal serve almeno una mossa
+        for name in self.robot_names:
+            info = data["robots"][name]
+            if info["pos"] != self.goal_positions[name]:
+                total = total + self.costs["move"]
+
+        return total
+
+    #hmax che combina h1 (Manhattan max) e h2 (costo di consegna geometrico)
+    def hmax12(self, node):
+        a = self.h1(node)
+        b = self.h2(node)
+        return max(a, b)
+
+    #hmax che combina h2 (costo di consegna geometrico) e h3 (azioni obbligatorie non geometriche)
+    def hmax23(self, node):
+        b = self.h2(node)
+        c = self.h3(node)
+        return max(b, c)
 # =======================================================
 # FINE CLASSE
 # =======================================================
@@ -1166,7 +1194,9 @@ class MultiRobotGridApp(tk.Tk):
             "IDS": tk.BooleanVar(value=False),
             "A* h1": tk.BooleanVar(value=False),
             "A* h2": tk.BooleanVar(value=False),
-            "A* hmax": tk.BooleanVar(value=True),
+            "A* h3": tk.BooleanVar(value=False),
+            "A* hmax(h1,h2)": tk.BooleanVar(value=True),
+            "A* hmax(h2,h3)": tk.BooleanVar(value=True),
         }
         self.status_var = tk.StringVar(value="Pronto.")
         self.timer_var = tk.StringVar(value="Tempo passato: 0.000s")
@@ -1337,7 +1367,7 @@ class MultiRobotGridApp(tk.Tk):
         bottom.rowconfigure(1, weight=0)
 
         columns = ("status", "time", "steps", "cost", "expanded", "reached", "frontier")
-        self.results_tree = ttk.Treeview(bottom, columns=columns, show="tree headings", height=6)
+        self.results_tree = ttk.Treeview(bottom, columns=columns, show="tree headings", height=7)
         self.results_tree.heading("#0", text="Algoritmo")
         self.results_tree.heading("status", text="Stato")
         self.results_tree.heading("time", text="Tempo")
@@ -1915,8 +1945,12 @@ class MultiRobotGridApp(tk.Tk):
             return astar_search(problem, problem.h1, name, timeout_seconds, max_states, self.should_stop_search)
         if name == "A* h2":
             return astar_search(problem, problem.h2, name, timeout_seconds, max_states, self.should_stop_search)
-        if name == "A* hmax":
-            return astar_search(problem, problem.hmax, name, timeout_seconds, max_states, self.should_stop_search)
+        if name == "A* h3":
+            return astar_search(problem, problem.h3, name, timeout_seconds, max_states, self.should_stop_search)
+        if name == "A* hmax(h1,h2)":
+            return astar_search(problem, problem.hmax12, name, timeout_seconds, max_states, self.should_stop_search)
+        if name == "A* hmax(h2,h3)":
+            return astar_search(problem, problem.hmax23, name, timeout_seconds, max_states, self.should_stop_search)
         raise ValueError(f"Algoritmo non riconosciuto: {name}")
 
     def insert_result_row(self, result):
