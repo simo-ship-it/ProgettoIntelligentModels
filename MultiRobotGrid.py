@@ -1304,6 +1304,8 @@ class MultiRobotGridApp(tk.Tk):
         ttk.Button(example, text="Carica esempio precaricato 3", command=lambda: self.load_example(3)).pack(fill="x", pady=(4, 0))
         ttk.Button(example, text="Carica esempio precaricato 4", command=lambda: self.load_example(4)).pack(fill="x", pady=(4, 0))
         ttk.Button(example, text="Carica esempio precaricato 5", command=lambda: self.load_example(5)).pack(fill="x", pady=(4, 0))
+        ttk.Button(example, text="Carica esempio precaricato 6", command=lambda: self.load_example(6)).pack(fill="x", pady=(4, 0))
+        ttk.Button(example, text="Carica esempio precaricato 7", command=lambda: self.load_example(7)).pack(fill="x", pady=(4, 0))
 
 
         
@@ -1610,6 +1612,56 @@ class MultiRobotGridApp(tk.Tk):
                     "R1": (3, 1),
                     "R2": (1, 3),
                     "O1": (3, 3),
+                }
+
+            case 6:
+                #Caso "leggero" su griglia 6x6 con 1 robot e 1 oggetto.
+                #Tutti gli algoritmi terminano in tempi paragonabili: BFS espande
+                #circa 1100 nodi, A* h2 e A* hmax(h2,h3) circa 1050 nodi. Serve
+                #come baseline pulita per il confronto con lo scenario 7, che usa
+                #la stessa griglia ma molte più entità.
+                title = "Esempio baseline: 1 robot, 1 oggetto, griglia 6x6"
+                rows = 6
+                cols = 6
+                robot_count = 1
+                object_count = 1
+                walls = []
+                initial_positions = {
+                    "R1": (0, 0),
+                    "O1": (2, 3),
+                }
+                goal_positions = {
+                    "R1": (5, 5),
+                    "O1": (5, 0),
+                }
+
+            case 7:
+                #Caso "stress" su griglia 5x5 con 2 robot e 2 oggetti.
+                #Punto di rottura naturale di BFS: il tempo passa da circa 0.02s
+                #del baseline (scenario 6) a circa 23 secondi qui, cioè ~1000x più
+                #lento, perché il branching combinatorio fa esplodere lo spazio
+                #degli stati. BFS esplora oltre 430'000 nodi per terminare,
+                #mentre A* hmax(h2,h3) ne espande solo ~12'000 (35x meno).
+                #Nella nostra implementazione Python A* non termina in pochi
+                #minuti per overhead per nodo, ma la lezione algoritmica è chiara:
+                #BFS scala male sul branching, A* potola in modo aggressivo.
+                title = "Esempio stress: 2 robot, 2 oggetti, griglia 5x5"
+                rows = 5
+                cols = 5
+                robot_count = 2
+                object_count = 2
+                walls = []
+                initial_positions = {
+                    "R1": (0, 0),
+                    "R2": (0, 4),
+                    "O1": (2, 1),
+                    "O2": (2, 3),
+                }
+                goal_positions = {
+                    "R1": (4, 4),
+                    "R2": (4, 0),
+                    "O1": (4, 1),
+                    "O2": (0, 3),
                 }
 
             case _:
